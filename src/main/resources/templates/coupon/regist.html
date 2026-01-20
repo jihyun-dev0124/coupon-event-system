@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>쿠폰 등록</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+
+    <style>
+        body { background: #f6f7fb; }
+        .page-title { letter-spacing: -0.3px; }
+        .card { border: 0; box-shadow: 0 6px 18px rgba(20, 20, 43, 0.06); border-radius: 16px; }
+        .card-header { background: transparent; border-bottom: 1px solid #eef0f7; }
+        .form-text { color: #6c757d; }
+        .required::after { content:" *"; color:#dc3545; }
+        .sticky-actions { position: sticky; bottom: 0; background: rgba(246,247,251,0.92); backdrop-filter: blur(10px); padding: 12px 0; border-top: 1px solid #eef0f7; }
+    </style>
+</head>
+
+<body>
+<div class="container py-4 py-lg-5">
+
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h1 class="h3 page-title mb-1">쿠폰 등록</h1>
+            <div class="text-muted">발급 정책, 할인 정책, 사용 기간을 설정하고 쿠폰을 생성합니다.</div>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/coupons}">목록</a>
+    </div>
+
+    <form th:action="@{/coupons/regist}" th:object="${form}" method="post" class="needs-validation" novalidate>
+
+        <div class="row g-4">
+
+            <!-- Left: 기본 정보/발급 -->
+            <div class="col-12 col-lg-6">
+                <div class="card">
+                    <div class="card-header py-3 px-4">
+                        <div class="fw-semibold">기본 정보</div>
+                    </div>
+                    <div class="card-body p-4">
+
+                        <div class="mb-3">
+                            <label class="form-label required">쿠폰명</label>
+                            <input type="text" class="form-control" th:field="*{title}" maxlength="100" placeholder="예) 신규가입 3,000원 할인" required>
+                            <div class="form-text">최대 100자. 한글/영문/숫자/특수문자 입력 가능.</div>
+                            <div class="invalid-feedback">쿠폰명을 입력하세요.</div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label required">상태</label>
+                                <select class="form-select" th:field="*{status}" required>
+                                    <option value="" selected disabled>선택</option>
+                                    <option value="ACTIVE">ACTIVE</option>
+                                    <option value="INACTIVE">INACTIVE</option>
+                                </select>
+                                <div class="invalid-feedback">상태를 선택하세요.</div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label required">발급 방식</label>
+                                <select class="form-select" th:field="*{issueTargetType}" id="issueTargetType" required>
+                                    <option value="" selected disabled>선택</option>
+                                    <option value="LIMIT">선착순(LIMIT)</option>
+                                    <option value="UNLIMIT">무제한(UNLIMIT)</option>
+                                </select>
+                                <div class="invalid-feedback">발급 방식을 선택하세요.</div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-1">
+                            <div class="col-12 col-md-6" id="issueLimitWrap">
+                                <label class="form-label">발급 제한 수량</label>
+                                <input type="number" class="form-control" th:field="*{issueLimitCount}" min="1" placeholder="예) 1000">
+                                <div class="form-text">선착순(LIMIT)인 경우에만 사용합니다.</div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label required">1회 발급 수량</label>
+                                <input type="number" class="form-control" th:field="*{issueUnitCount}" min="1" required>
+                                <div class="invalid-feedback">1 이상 값을 입력하세요.</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: 할인 -->
+            <div class="col-12 col-lg-6">
+                <div class="card">
+                    <div class="card-header py-3 px-4">
+                        <div class="fw-semibold">할인 정책</div>
+                    </div>
+                    <div class="card-body p-4">
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label required">할인 타입</label>
+                                <select class="form-select" th:field="*{discountType}" id="discountType" required>
+                                    <option value="" selected disabled>선택</option>
+                                    <option value="RATE">정률(RATE)</option>
+                                    <option value="AMOUNT">정액(AMOUNT)</option>
+                                </select>
+                                <div class="invalid-feedback">할인 타입을 선택하세요.</div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label required" id="discountValueLabel">할인 값</label>
+                                <input type="number" class="form-control" th:field="*{discountValue}" step="0.01" min="0" required placeholder="예) 10 또는 3000">
+                                <div class="form-text" id="discountHelp">정률은 % 기준, 정액은 금액 기준으로 입력하세요.</div>
+                                <div class="invalid-feedback">할인 값을 입력하세요.</div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-1">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label">최대 할인 금액</label>
+                                <input type="number" class="form-control" th:field="*{maxDiscountAmount}" step="0.01" min="0" placeholder="예) 5000">
+                                <div class="form-text">정률 할인일 때 주로 사용합니다.</div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label">최소 주문 금액</label>
+                                <input type="number" class="form-control" th:field="*{minOrderAmount}" step="0.01" min="0" placeholder="예) 30000">
+                                <div class="form-text">해당 금액 이상 주문 시 적용됩니다.</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Full: 사용 기간 -->
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header py-3 px-4">
+                        <div class="fw-semibold">사용 기간</div>
+                    </div>
+                    <div class="card-body p-4">
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label required">기간 타입</label>
+                                <select class="form-select" th:field="*{usePeriodType}" id="usePeriodType" required>
+                                    <option value="" selected disabled>선택</option>
+                                    <option value="ALWAYS">항상 사용 가능</option>
+                                    <option value="AFTER_ISSUE_DAYS">발급 후 N일</option>
+                                    <option value="FIXED_PERIOD">기간 지정</option>
+                                </select>
+                                <div class="invalid-feedback">기간 타입을 선택하세요.</div>
+                            </div>
+
+                            <div class="col-12 col-md-4 d-none" id="validDaysWrap">
+                                <label class="form-label required">발급 후 유효 일수(N)</label>
+                                <input type="number" class="form-control" th:field="*{validDays}" min="1" placeholder="예) 7">
+                                <div class="form-text">예: 7 입력 시 발급일 포함/미포함 정책은 서버 규칙으로 결정하세요.</div>
+                                <div class="invalid-feedback">1 이상 값을 입력하세요.</div>
+                            </div>
+
+                            <div class="col-12 col-md-4 d-none" id="fixedPeriodHint">
+                                <div class="alert alert-light border mb-0">
+                                    <div class="fw-semibold">기간 지정 안내</div>
+                                    <div class="text-muted small">시작일/종료일을 입력해야 합니다. 시작 &lt; 종료 조건을 만족해야 합니다.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-1 d-none" id="fixedPeriodWrap">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label required">사용 시작일</label>
+                                <input type="datetime-local" class="form-control" th:field="*{useStartAt}">
+                                <div class="invalid-feedback">사용 시작일을 입력하세요.</div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label required">사용 종료일</label>
+                                <input type="datetime-local" class="form-control" th:field="*{useEndAt}">
+                                <div class="invalid-feedback">사용 종료일을 입력하세요.</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 text-muted small">
+                            ALWAYS 선택 시 기간 입력 없이 항상 사용 가능으로 설정됩니다.
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Sticky actions -->
+        <div class="sticky-actions mt-4">
+            <div class="container px-0">
+                <div class="d-flex gap-2 justify-content-end">
+                    <a class="btn btn-outline-secondary" th:href="@{/coupons}">취소</a>
+                    <button type="submit" class="btn btn-primary px-4">등록</button>
+                </div>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Bootstrap validation UI
+    (() => {
+        const form = document.querySelector('.needs-validation');
+        form.addEventListener('submit', (event) => {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    })();
+
+    // Toggle: issue limit count
+    const issueTargetTypeEl = document.getElementById('issueTargetType');
+    const issueLimitWrap = document.getElementById('issueLimitWrap');
+
+    function toggleIssueLimit() {
+        const v = issueTargetTypeEl.value;
+        if (v === 'LIMIT') {
+            issueLimitWrap.classList.remove('d-none');
+        } else {
+            issueLimitWrap.classList.add('d-none');
+            const input = issueLimitWrap.querySelector('input');
+            if (input) input.value = '';
+        }
+    }
+
+    // Toggle: discount hint
+    const discountTypeEl = document.getElementById('discountType');
+    const discountValueLabel = document.getElementById('discountValueLabel');
+    const discountHelp = document.getElementById('discountHelp');
+
+    function toggleDiscountHelp() {
+        const v = discountTypeEl.value;
+        if (v === 'RATE') {
+            discountValueLabel.textContent = '할인율(%)';
+            discountHelp.textContent = '예: 10 입력 시 10% 할인';
+        } else if (v === 'AMOUNT') {
+            discountValueLabel.textContent = '할인 금액';
+            discountHelp.textContent = '예: 3000 입력 시 3,000원 할인';
+        } else {
+            discountValueLabel.textContent = '할인 값';
+            discountHelp.textContent = '정률은 % 기준, 정액은 금액 기준으로 입력하세요.';
+        }
+    }
+
+    // Toggle: use period type
+    const usePeriodTypeEl = document.getElementById('usePeriodType');
+    const validDaysWrap = document.getElementById('validDaysWrap');
+    const fixedPeriodWrap = document.getElementById('fixedPeriodWrap');
+    const fixedPeriodHint = document.getElementById('fixedPeriodHint');
+
+    function toggleUsePeriod() {
+        const v = usePeriodTypeEl.value;
+
+        if (v === 'ALWAYS') {
+            validDaysWrap.classList.add('d-none');
+            fixedPeriodWrap.classList.add('d-none');
+            fixedPeriodHint.classList.add('d-none');
+
+            // clear
+            const vd = validDaysWrap.querySelector('input');
+            if (vd) vd.value = '';
+            fixedPeriodWrap.querySelectorAll('input').forEach(i => i.value = '');
+            return;
+        }
+
+        if (v === 'AFTER_ISSUE_DAYS') {
+            validDaysWrap.classList.remove('d-none');
+            fixedPeriodWrap.classList.add('d-none');
+            fixedPeriodHint.classList.add('d-none');
+
+            fixedPeriodWrap.querySelectorAll('input').forEach(i => i.value = '');
+            return;
+        }
+
+        if (v === 'FIXED_PERIOD') {
+            validDaysWrap.classList.add('d-none');
+            fixedPeriodWrap.classList.remove('d-none');
+            fixedPeriodHint.classList.remove('d-none');
+
+            const vd = validDaysWrap.querySelector('input');
+            if (vd) vd.value = '';
+            return;
+        }
+    }
+
+    // init
+    toggleIssueLimit();
+    toggleDiscountHelp();
+    toggleUsePeriod();
+
+    issueTargetTypeEl.addEventListener('change', toggleIssueLimit);
+    discountTypeEl.addEventListener('change', toggleDiscountHelp);
+    usePeriodTypeEl.addEventListener('change', toggleUsePeriod);
+</script>
+</body>
+</html>

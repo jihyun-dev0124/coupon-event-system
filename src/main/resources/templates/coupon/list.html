@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>쿠폰 목록</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background:#f6f7fb; }
+        .card { border:0; box-shadow:0 6px 18px rgba(20,20,43,.06); border-radius:14px; }
+        .badge { font-weight:500; }
+        .table th { white-space:nowrap; }
+    </style>
+</head>
+
+<body>
+<div class="container py-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">쿠폰 목록</h3>
+        <a class="btn btn-primary" th:href="@{/coupons/regist}">쿠폰 등록</a>
+    </div>
+
+    <!-- Search -->
+    <form method="get" class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-3">
+                    <label class="form-label">쿠폰명</label>
+                    <input type="text" class="form-control"
+                           name="title" th:value="${cond.title}">
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">상태</label>
+                    <select class="form-select" name="status">
+                        <option value="">전체</option>
+                        <option value="ACTIVE" th:selected="${cond.status != null and cond.status.name() == 'ACTIVE'}">ACTIVE</option>
+                        <option value="INACTIVE" th:selected="${cond.status != null and cond.status.name() == 'INACTIVE'}">INACTIVE</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">발급 방식</label>
+                    <select class="form-select" name="issueTargetType">
+                        <option value="">전체</option>
+                        <option value="LIMIT" th:selected="${cond.issueTargetType == 'LIMIT'}">선착순</option>
+                        <option value="UNLIMIT" th:selected="${cond.issueTargetType == 'UNLIMIT'}">무제한</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <button class="btn btn-secondary">검색</button>
+                </div>
+
+            </div>
+        </div>
+    </form>
+
+    <!-- List -->
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>쿠폰명</th>
+                    <th>상태</th>
+                    <th>발급 방식</th>
+                    <th>할인</th>
+                    <th>사용 기간</th>
+                    <th>발급 수</th>
+                    <th>등록일</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="c : ${coupons.content}">
+                    <td th:text="${c.id}"></td>
+
+                    <td>
+                        <div class="fw-semibold" th:text="${c.title}"></div>
+                        <div class="text-muted small" th:text="${c.couponId}"></div>
+                    </td>
+
+                    <td>
+            <span th:if="${c.status.name() == 'ACTIVE'}"
+                  class="badge bg-success">ACTIVE</span>
+                        <span th:if="${c.status.name() == 'INACTIVE'}"
+                              class="badge bg-secondary">INACTIVE</span>
+                    </td>
+
+                    <td>
+                        <span th:text="${c.issueTargetType}"></span>
+                        <div class="text-muted small"
+                             th:if="${c.issueTargetType == 'LIMIT'}">
+                            제한: <span th:text="${c.issueLimitCount}"></span>
+                        </div>
+                    </td>
+
+                    <td>
+            <span th:if="${c.discountType.name() == 'RATE'}">
+              <span th:text="${c.discountValue}"></span> %
+            </span>
+                        <span th:if="${c.discountType.name() == 'AMOUNT'}">
+              <span th:text="${#numbers.formatInteger(c.discountValue, 0, 'COMMA')}"></span>원
+            </span>
+                    </td>
+
+                    <td>
+                        <span th:if="${c.usePeriodType.name() == 'ALWAYS'}">항상 사용</span>
+
+                        <span th:if="${c.usePeriodType.name() == 'AFTER_ISSUE_DAYS'}">
+              발급 후 <span th:text="${c.validDays}"></span>일
+            </span>
+
+                        <span th:if="${c.usePeriodType.name() == 'FIXED_PERIOD'}">
+              <span th:text="${#temporals.format(c.useStartAt, 'yyyy-MM-dd')}"></span>
+              ~
+              <span th:text="${#temporals.format(c.useEndAt, 'yyyy-MM-dd')}"></span>
+            </span>
+                    </td>
+
+                    <td th:text="${c.issuedCount}"></td>
+
+                    <td th:text="${#temporals.format(c.createdAt, 'yyyy-MM-dd HH:mm')}"></td>
+                </tr>
+
+                <tr th:if="${coupons.totalElements == 0}">
+                    <td colspan="8" class="text-center py-4 text-muted">
+                        조회된 쿠폰이 없습니다.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Paging -->
+    <nav class="mt-3">
+        <ul class="pagination justify-content-center">
+
+            <li class="page-item" th:classappend="${coupons.first} ? 'disabled'">
+                <a class="page-link"
+                   th:href="@{/coupons(page=${coupons.number - 1})}">이전</a>
+            </li>
+
+            <li class="page-item"
+                th:each="p : ${#numbers.sequence(0, coupons.totalPages - 1)}"
+                th:classappend="${p == coupons.number} ? 'active'">
+                <a class="page-link"
+                   th:href="@{/coupons(page=${p})}"
+                   th:text="${p + 1}"></a>
+            </li>
+
+            <li class="page-item" th:classappend="${coupons.last} ? 'disabled'">
+                <a class="page-link"
+                   th:href="@{/coupons(page=${coupons.number + 1})}">다음</a>
+            </li>
+
+        </ul>
+    </nav>
+
+</div>
+</body>
+</html>
